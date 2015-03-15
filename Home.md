@@ -2,6 +2,8 @@ The IronMeta parser generator provides a programming language and application fo
 
 IronMeta is available under the terms of the [[BSD License|License]].
 
+## [[Changelog]]
+
 ## Features
 
 Although the most common use for IronMeta is to build parsers on streams of text for use in compiling or other text processing, IronMeta can generate pattern matchers (more accurately, transducers) for any input and output type. You can use C# syntax directly in grammar rules to specify objects to match.
