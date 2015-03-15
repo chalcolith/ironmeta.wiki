@@ -130,3 +130,115 @@ You can stop them from matching by using the prefix operators:
 - `&` as a prefix will match an expression but NOT advance the match position. This allows for unlimited lookahead.
 - `~` as a prefix will match if the expression does NOT match. It will not advance the match position.
 
+## Conditions and Actions
+
+    DecimalDigit = .:c ?( (char)c >= '0' && (char)c <= '9' ) -> { return (char)c - '0'; };
+
+Here things get more interesting. This rule has only one expression, the period `.`. This will match a single item of input. It is then bound to the variable `c` by means of the colon `:`.
+
+> Note you can leave out the period if you are binding to a variable; that is, `:c` is equivalent to `.:c`. However, this rule will not necessarily match any character, because it contains a condition. A condition is written with `?` followed immediately by a C# expression in parentheses. The C# expression must evaluate to a bool value. Once the expression matches (in this case it will match anything), it is bound to the variable `c`, which is then available for use in your C# code.
+
+The rule also contains an action. Actions are written with `->` followed by a C# block surrounded by curly braces. This block must contain a return statement that returns a value of the output type, or a `List<>` of the output type.
+
+> Note if you do not provide an action for the expression, it will simply return the results of its patterns, as a list. Matching a single item will return `default(TResult)` by default, or you can pass a delegate or lambda function to the matcher when you create it that will convert values of the input type to the output type.
+Be aware that an action only applies to the last expression in an OR expression. So the action in the following:
+
+    MyRule = One | Two | Three -> { my action };
+
+will only run if the expression `Three `matches! If you want an action to apply on an OR, use parentheses:
+
+    MyRule = (One | Two | Three) -> { my action };
+
+## Variables
+
+    Digits :type = Digits(type):a type:b -> { return a*10 + b; };
+
+Upon a successful match, variables will contain information about the results of the match of the expression they are bound to. In this example, because `a` & `b` are used in an expression containing an integer, they will automatically evaluate to the results of their expressions, because the result type of the Calc grammar is `int`.
+
+IronMeta variables are very flexible. They contain implicit cast operators to:
+
+- A single value of the input type: this will return the last item in the list of results of the expression that the variable is bound to.
+- A single value of the output type.
+- A `List<>` of the input type.
+- A `List<>` of the output type.
+
+If your input and output types are the same, the implicit cast operators will only return the inputs, and you will need to use the explicit variable properties:
+
+- `c.Inputs` returns the list of inputs that the parse pattern matched.
+- `c.Results` returns the list of results that resulted from the match.
+- `c.StartIndex` returns the index in the input stream at which the pattern started matching.
+- `c.NextIndex` returns the first index in the input stream after the pattern match ended.
+
+You can also use variables in a pattern, in which case they will match whatever input they matched when they were bound. Or, if they were bound to a rule in a parameter pattern (see below), they will call that rule. You can even pass parameters to them.
+
+### Built-In Variables
+
+IronMeta automatically defines a variable for use in your C# code:
+
+`_IM_Result` is bound to the entire expression that your condition or action applies to.
+
+## Multiple Rule Bodies
+
+    Multiplicative = Multiply | Divide;
+    Multiplicative = Number(DecimalDigit);
+
+You can have multiple rule bodies; their patterns will be combined in one overall OR when that rule is called.
+
+## Parameters
+
+    Add = BinaryOp(Additive, '+', Multiplicative) -> { return _IM_Result.Results.Aggregate((total, n) => total + n); };
+
+This rule shows that you can pass parameters to a rule. You can pass literal match patterns, rule names, or variables.
+
+    BinaryOp :first :op :second .?:type = first:a KW(op) second(type):b -> { return new List<int> { a, b }; };
+
+This rule demonstrates how to match parameters. The parameter part of a rule is actually a matching pattern no different than that on the right-hand side of the `=`. Using this fact, plus the ability to specify multiple rules with the same name, you can write rules that match differently depending on the number and kind of parameters they are passed.
+
+## Rules as Arguments
+
+    Add = BinaryOp(Additive, '+', Multiplicative) -> { return _IM_Result.Results.Aggregate((total, n) => total + n); };
+    BinaryOp :first :op :second .?:type = first:a KW(op) second(type):b -> { return new List<int> { a, b }; };
+
+These rules show that you can pass rules as parameters to other rules. To match against them, just capture them in a variable in your parameter pattern, and then use the variable as an expression in your pattern. You can pass parameters as usual.
+
+## Pattern Matching Arguments
+
+The example above shows that you can define different behavior depending on the parameters to a rule.
+
+## List Folding
+
+    KW :str = str Whitespace*;
+
+If you look at the rules that call this rule (indirectly through the BinaryOp rule), you'll see that they pass both a single character and a string:
+
+    Sub = BinaryOp(Additive, '-', Multiplicative) -> { return _IM_Result.Results.Aggregate((total, n) => total - n); };
+    Divide = BinaryOp(Multiplicative, "/", Number, DecimalDigit) -> { return _IM_Result.Results.Aggregate((q, n) => q / n); };
+
+When matching against variables captured in parameters, variables containing single items or variables containing lists will match correctly.
+
+## Rule Inheritance
+
+IronMeta parsers are regular C# classes, so they can inherit from other parsers and call their rules. You must preface rules you wish to override by the C# keyword `virtual`. You can override rules in a base class by prefixing the rule definition by the keyword `override`, or hide non-virtual rules by means of the `new` keyword.
+
+    ironmeta DerivedParser<char, Node> : BaseParser<Node>
+    {
+        virtual Expression1 = ...;
+        override Expression2 = ...;
+        new Expression3 = ...;
+    }
+
+## Rule Encapsulation
+
+You can also refer to rules in a completely unrelated grammar (as long as the input and output types are the same) by declaring initialized members of the other grammar's class and referring to those members' rule functions.
+
+    public partial class MyParser
+    {
+        private OtherParser other_parser = new OtherParser();
+    }
+
+    ironmeta MyParser<char, int>: IronMeta.Matcher.Matcher<char, int>
+    {
+    
+        Rule = "foo" other_parser.OtherRule "bar";
+    }
+
