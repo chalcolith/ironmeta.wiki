@@ -2,6 +2,29 @@ The IronMeta parser generator provides a programming language and application fo
 
 IronMeta is available under the terms of the [[BSD License|License]].
 
+## Features
+
+Although the most common use for IronMeta is to build parsers on streams of text for use in compiling or other text processing, IronMeta can generate pattern matchers (more accurately, transducers) for any input and output type. You can use C# syntax directly in grammar rules to specify objects to match.
+
+- IronMeta-generated parsers use strict Parsing Expression Grammar semantics; they use ordered choice, are greedy and do not backtrack through productions.
+- Generated parsers are implemented as C# partial classes, allowing you to keep ancillary code in a separate file from your grammar.
+- You can use anonymously-typed object literals in rules; they are matched by comparing their properties with the input objects'.
+- Unrestricted use of C# in semantic conditions and match actions.
+- Higher-order rules: you can pass rules as parameters, and then use them in a pattern.
+- Pattern matching on rule arguments: you can apply different rule bodies depending on the number and types of parameters.
+- Flexible variables: variables in an IronMeta rule may be used to:
+  - get the input of an expression they are bound to.
+  - get the result or result list of an expression they are bound to.
+  - match a rule passed as a parameter.
+  - pass a rule on to another rule.
+- As an enhancement over the base OMeta, IronMeta allows direct and indirect left recursion, using Sérgio Medeiros et al's [algorithm](http://arxiv.org/abs/1207.0443) for all rules, even within parameter matching.
+
+### Current limitations
+
+Error reporting is currently quite rudimentary, only reporting the last error that ocurred at the rightmost position in the input.
+
+Performance is quite slow, as not much optimization has been done to date.
+
 ## The IronMeta Language
 
 This section is an informal introduction to the features of the IronMeta language.
@@ -241,4 +264,3 @@ You can also refer to rules in a completely unrelated grammar (as long as the in
     
         Rule = "foo" other_parser.OtherRule "bar";
     }
-
