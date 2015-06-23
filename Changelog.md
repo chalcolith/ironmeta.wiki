@@ -1,3 +1,7 @@
+#### 4.0: June 23, 2015:
+- Refactored for Visual Studio 2015.
+- No longer tries to automatically install the Visual Studio Extension.
+
 #### 3.8: September 25, 2014:
 - Numerous bug-fixes and tweaks to the NuGet package.
 
