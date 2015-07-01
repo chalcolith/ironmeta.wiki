@@ -1,3 +1,6 @@
+#### 4.1: June 30, 2015:
+- Now supports simple regular expressions in rule bodies.
+
 #### 4.0: June 23, 2015:
 - Refactored for Visual Studio 2015.
 - No longer tries to automatically install the Visual Studio Extension.
